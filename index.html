@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Net Impact, Round 1 – an Effective Impact game</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f7fc;--card:#fff;--ink:#0d2340;--mute:#52627a;--blue:#1456c8;--line:#d5deeb;--onblue:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1424;--card:#13233b;--ink:#eaf1fb;--mute:#9fb2cc;--blue:#6aa2ff;--line:#26405f;--onblue:#0a1424}}
+:root[data-theme="dark"]{--bg:#0a1424;--card:#13233b;--ink:#eaf1fb;--mute:#9fb2cc;--blue:#6aa2ff;--line:#26405f;--onblue:#0a1424}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:19px;margin:0 0 8px}p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--blue);color:var(--onblue);border:0;border-radius:10px;padding:12px 18px;font-weight:600;width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.alt{background:var(--bg);color:var(--ink);border:1.5px solid var(--blue);flex:1}
+.pick{display:block;width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-left-width:6px;border-radius:10px;padding:12px;margin-bottom:8px}
+.pick.on{border-color:var(--blue);background:var(--card)}
+.pick:focus-visible,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;margin:0 6px 4px 0}
+.t0{background:#e11d2e;color:#fff}.t1{background:#f28c1b;color:#1a0f00}.t2{background:#9bd85a;color:#10230a}.t3{background:#1b7a3a;color:#fff}
+.tag.none{background:transparent;border:1.5px dashed var(--mute);color:var(--mute);font-weight:600}
+.b0{border-left-color:#e11d2e!important}.b1{border-left-color:#f28c1b!important}.b2{border-left-color:#9bd85a!important}.b3{border-left-color:#1b7a3a!important}
+.step{display:flex;gap:10px;align-items:center;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.step b{min-width:104px}
+.nums{font-size:13px;color:var(--mute);margin-top:4px}
+.fb{padding:10px 12px;border-radius:10px;background:var(--bg);border-left:6px solid var(--blue);margin:10px 0;font-size:15px}
+.fb.bad{border-left-color:#c23b3b}.fb.ok{border-left-color:#1a8f5a}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.big{font-size:40px;font-weight:700;line-height:1.1}
+.row{display:flex;justify-content:space-between;gap:8px}
+.save{display:flex;gap:8px;margin:8px 0}
+.btn.wa{background:#25d366;color:#06240f;margin:8px 0}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var TY=["Do No Harm","Do Less Harm","Do Better","Do Good"];
+var CARDS=[
+{n:"Skip smoking and fights",t:0,e:2,q:3,u:4,note:"Removes a harm completely. Ask yourself: would you have done this anyway? If you never smoked, it changes nothing."},
+{n:"Limit screen time and worrying",t:1,e:2,q:3,u:2,note:"Lowers a harm, but it is hard to keep up every day."},
+{n:"Take a break and boost vitamins when you need to",t:2,e:1,q:2,u:2,note:"A small, easy positive change."},
+{n:"Sleep well, eat healthy, drink water, work out",t:3,e:4,q:5,u:4,note:"Big gains every day, but it takes a lot of effort."},
+{n:"Five minutes of meditation, stretching or study",t:2,e:1,q:5,u:3,note:"A small part with a big positive impact: so easy that you repeat it every day, so the quantity adds up."},
+{n:"Go hiking in the weekend with friends",t:3,e:3,q:3,u:4,note:"Exercise, fresh air and time with friends in one activity. A healthy habit for your week."}
+];
+var BUDGET=8,sel=[],HIST=[],app=document.getElementById("app");
+function e(h){app.innerHTML=h;window.scrollTo(0,0)}
+function tag(t){return '<span class="tag t'+t+'">'+TY[t]+'</span>'}
+function sg(n){return (n>=0?'+':'')+n}
+/* Optional: if the page that hosts this game loads Plausible, Umami or GoatCounter, these events appear in its dashboard. Nothing is sent otherwise. */
+function track(name,props){try{
+if(window.plausible)window.plausible(name,{props:props||{}});
+if(window.umami&&window.umami.track)window.umami.track(name,props||{});
+if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:name,event:true});
+}catch(x){}}
+function intro(){
+e('<h1>Net Impact</h1><p class="mute">Round 1 of an Effective Impact game</p>'+
+'<div class="card"><h2>Can you boost your healthy lifestyle this week?</h2>'+
+'<p>Picture two people who both try to live healthily this week. One ends it having improved their habits. The other quietly undid part of it. What makes the difference?</p>'+
+'<p>Every choice has an impact, on you first and on others later. Add up all those impacts, good and bad, and you get your <b>Net Impact</b>. In this round you build your own week and see what it adds up to.</p>'+
+'<button class="btn" onclick="intro2()">Show me How</button></div>');
+}
+function intro2(){
+e('<h1>Net Impact</h1><p class="mute">Step 1 of 2: four types of impact</p>'+
+'<div class="card"><h2>Not every action works the same way</h2>'+
+'<p>Effective Impact sorts actions into four types, from stopping a harm to building healthy habits:</p>'+
+'<div class="step t0"><b>Do No Harm</b>stop a harm completely</div>'+
+'<div class="step t1"><b>Do Less Harm</b>reduce a harm</div>'+
+'<div class="step t2"><b>Do Better</b>a small, easy positive change or new habit, activity</div>'+
+'<div class="step t3"><b>Do Good</b>build healthy habits</div>'+
+'<p style="margin-top:12px"><b>Net Impact</b> adds up all four types, positive and negative. A week built from only one type misses something.</p>'+
+'<button class="btn" onclick="intro3()">Next: how to measure</button></div>');
+}
+function intro3(){
+e('<h1>Net Impact</h1><p class="mute">Step 2 of 2: three questions for every action</p>'+
+'<div class="card"><h2>How big is an action’s impact?</h2>'+
+'<p><b>Quantity:</b> how much did you deliver? For example, how many days a week.</p>'+
+'<p><b>Quality:</b> how deep is the effect on you?</p>'+
+'<p><b>Real impact:</b> would it have happened anyway? If you never smoked, skipping smoking changes nothing.</p>'+
+'<p>Quantity plus quality gives an action’s score. Add the scores of all your actions and you have your <b>Net Impact</b>.</p>'+
+'<div class="fb"><b>Worked example:</b> drinking enough water. Quantity +3 (most days), quality +2 (clear but modest effect). Score: +5.</div>'+
+'<button class="btn" onclick="play()">Start the week</button></div>');
+}
+function play(){
+track("plan_started",{attempt:HIST.length+1});
+var h='<div class="card"><h2>Plan your week</h2><p>You have <b>'+BUDGET+' effort points</b> this week. Pick the actions you would realistically do. Each one costs effort and adds to your <b>Net Impact</b>. You do not have to use it all.</p><div id="meter"></div>';
+for(var i=0;i<CARDS.length;i++){var c=CARDS[i];
+h+='<button class="pick b'+c.t+'" id="c'+i+'" onclick="tog('+i+')">'+tag(c.t)+c.n+'<div class="nums">Effort '+c.e+' · Quantity +'+c.q+' · Quality +'+c.u+'</div></button>'}
+h+='<button class="btn" id="go" onclick="reveal()" disabled>Lock in my week</button></div>';
+e(h);upd();
+}
+function used(){var s=0;for(var i=0;i<sel.length;i++)s+=CARDS[sel[i]].e;return s}
+function tot(){var s=0;for(var i=0;i<sel.length;i++)s+=CARDS[sel[i]].q+CARDS[sel[i]].u;return s}
+function tog(i){
+var p=sel.indexOf(i);
+if(p>-1){sel.splice(p,1)}else{if(used()+CARDS[i].e>BUDGET)return;sel.push(i)}
+upd();
+}
+function upd(){
+for(var i=0;i<CARDS.length;i++){document.getElementById("c"+i).className="pick b"+CARDS[i].t+(sel.indexOf(i)>-1?" on":"")}
+document.getElementById("meter").innerHTML='<div class="row"><span class="mute">Effort used</span><b>'+used()+' / '+BUDGET+'</b></div><div class="bar"><i style="width:'+(used()/BUDGET*100)+'%"></i></div>'+
+'<div class="row"><span class="mute">Net Impact so far</span><b>'+sg(tot())+'</b></div>';
+document.getElementById("go").disabled=sel.length===0;
+}
+function reveal(){
+var net=0,types={},h='<div class="card"><h2>Your week</h2>';
+for(var i=0;i<sel.length;i++){var c=CARDS[sel[i]];net+=c.q+c.u;types[c.t]=1;
+h+='<div class="fb b'+c.t+'">'+tag(c.t)+'<b>'+c.n+'</b>: +'+(c.q+c.u)+'<br>'+c.note+'<div class="nums">+'+(c.q+c.u)+' for '+c.e+' effort point'+(c.e>1?'s':'')+'</div></div>'}
+h+='<p><b>Net Impact</b> so far: <span class="big">+'+net+'</span></p></div>';
+window.NET=net;window.TYPES=types;window.WEEK=h;
+HIST.push({net:net,effort:used(),picks:sel.slice(),types:Object.keys(types).length});
+track("week_locked",{net:net,effort:used(),types:Object.keys(types).length,attempt:HIST.length});
+finish(h,0)
+}
+function risk(h){
+e(h+'<div class="card"><span class="tag t0">Small part, big problem</span><h2>On the road</h2>'+
+'<p>Your friend offers you a lift on his bike. It is only a ten-minute ride, and he has no spare helmet. "Nothing will happen," he says.</p>'+
+'<button class="pick b0" onclick="chose(0)">Say no and take a bus or rickshaw instead</button>'+
+'<button class="pick b0" onclick="chose(1)">Hop on without a helmet</button></div>');
+}
+function chose(t){
+var h;
+if(t){window.NET-=20;h='<div class="fb bad"><b>Impact −20.</b> One short ride without a helmet can change a life in a second, and no later action can undo it. One small part wiped out far more than your whole week had built. You cannot undo a crash, so the safe choice was to say no.</div>'}
+else{window.NET+=2;h='<div class="fb ok"><b>Impact +2.</b> You spotted the small part. Avoiding a harm before it happens protects everything else you built. That is Do No Harm in action.</div>'}
+finish(h,1);
+}
+function resText(){
+var L=["Net Impact, Round 1 – my week ("+new Date().toLocaleDateString()+")",""];
+for(var i=0;i<sel.length;i++){var c=CARDS[sel[i]];L.push("- "+TY[c.t]+": "+c.n+" ("+sg(c.q+c.u)+" for "+c.e+" effort)")}
+L.push("","Effort used: "+used()+" / "+BUDGET,"Net Impact: "+sg(window.NET));
+var m=[];for(var j=0;j<4;j++){if(!window.TYPES[j])m.push(TY[j])}
+L.push("Types not in my week: "+(m.length?m.join(", "):"none"));
+if(HIST.length>1)L.push("Weeks played: "+HIST.length+" (scores: "+HIST.map(function(x){return sg(x.net)}).join(", ")+")");
+return L.join("\n");
+}
+function say(t){var m=document.getElementById("msg");if(m)m.textContent=t}
+function copyRes(){
+var t=resText();
+function fb(){try{var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");document.body.removeChild(a);say("Copied. Paste it in a note, a message or a comment.")}catch(x){say("Copying is blocked here. Select your results above and copy them by hand.")}}
+try{navigator.clipboard.writeText(t).then(function(){say("Copied. Paste it in a note, a message or a comment.")},fb)}catch(x){fb()}
+track("results_copied",{net:window.NET});
+}
+function saveRes(){
+try{var b=new Blob([resText()],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="net-impact-my-week.txt";document.body.appendChild(a);a.click();document.body.removeChild(a);say("Saved as net-impact-my-week.txt")}catch(x){say("Saving is blocked here. Use Copy my results instead.")}
+track("results_saved",{net:window.NET});
+}
+function challenge(){
+var u=location.protocol.indexOf("http")===0?location.origin+location.pathname:"https://web-browser-game-a48c7e.netlify.app/";
+var m="I scored "+sg(window.NET)+" Net Impact in my healthy week. Can you beat me? "+u;
+window.open("https://wa.me/?text="+encodeURIComponent(m),"_blank","noopener");
+track("challenge_clicked",{net:window.NET});
+}
+function finish(extra,r){
+var miss=[],cov="",best=null,bv=0;
+for(var i=0;i<4;i++){if(!window.TYPES[i])miss.push(tag(i));cov+=window.TYPES[i]?tag(i):'<span class="tag none">'+TY[i]+': none yet</span>'}
+for(var k=0;k<sel.length;k++){var c=CARDS[sel[k]],v=(c.q+c.u)/c.e;if(v>bv){bv=v;best=c}}
+var m=miss.length?'Your week had no '+miss.join(" ")+' action. An effective healthy week looks at all types.':'Your week used all four impact types. That is what <b>Net Impact</b> adds up: harm stopped, harm reduced, things improved and healthy habits built.';
+var cmp='';
+if(HIST.length>1){var p=HIST[HIST.length-2].net;cmp='<p>Last week you scored '+sg(p)+'. This week: '+sg(window.NET)+(window.NET>p?'. You improved.':window.NET<p?'. Lower, so see what changed.':'. The same.')+'</p>'}
+e(window.WEEK+(r?'<div class="card">'+extra+'</div>':'')+
+'<div class="card"><h2>Net Impact: '+sg(window.NET)+'</h2><p>'+m+'</p>'+
+'<p class="mute">Types in your week</p><div>'+cov+'</div>'+
+'<p class="mute" style="margin-top:8px">Effort used: '+used()+' of '+BUDGET+(best?'. Best value in your week: “'+best.n+'”, '+(Math.round(bv*10)/10)+' points per effort point.':'')+'</p>'+cmp+
+'<div class="fb"><b>Think about it:</b> five minutes of meditation, stretching or study used 1 effort point and scored '+(CARDS[4].q+CARDS[4].u)+'. The full routine used 4 and scored '+(CARDS[3].q+CARDS[3].u)+'. Small actions that are easy to repeat can add up to a lot.</div>'+
+'<p class="mute">Getting the most impact out of your effort comes later, in Part 2 with the 7 Impact P’s.</p>'+
+'<div class="fb ok"><b>Keep your results.</b> Copy them or save a file, so you can compare weeks or share them.</div>'+
+'<button class="btn wa" onclick="challenge()">Challenge a friend on WhatsApp</button>'+
+'<div class="save"><button class="btn alt" onclick="copyRes()">Copy my results</button><button class="btn alt" onclick="saveRes()">Download my results</button></div><p id="msg" class="mute" role="status"></p>'+
+'<button class="btn" onclick="sel=[];play()">Play again with a different week</button></div>');
+}
+intro();
+</script>
+</body>
+</html>
